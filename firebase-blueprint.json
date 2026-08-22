@@ -1,0 +1,72 @@
+{
+  "collections": [
+    {
+      "name": "users",
+      "document": {
+        "fields": [
+          { "name": "uid", "type": "string", "description": "The user's unique ID." },
+          { "name": "email", "type": "string", "description": "The user's email address." },
+          { "name": "displayName", "type": "string", "description": "The user's display name." },
+          { "name": "photoURL", "type": "string", "description": "The user's profile photo URL." },
+          { "name": "createdAt", "type": "timestamp", "description": "When the user account was created." }
+        ]
+      },
+      "rules": [
+        { "action": "read", "condition": "request.auth != null" },
+        { "action": "write", "condition": "request.auth != null && request.auth.uid == resource.id" }
+      ]
+    },
+    {
+      "name": "posts",
+      "document": {
+        "fields": [
+          { "name": "authorId", "type": "string", "description": "The ID of the user who created the post." },
+          { "name": "content", "type": "string", "description": "The post content text." },
+          { "name": "mediaUrls", "type": "array", "description": "Array of media URLs." },
+          { "name": "createdAt", "type": "timestamp", "description": "When the post was created." },
+          { "name": "likesCount", "type": "number", "description": "Number of likes." }
+        ]
+      },
+      "rules": [
+        { "action": "read", "condition": "request.auth != null" },
+        { "action": "create", "condition": "request.auth != null && request.auth.uid == request.resource.data.authorId" },
+        { "action": "update", "condition": "request.auth != null && (request.auth.uid == resource.data.authorId || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount']))" },
+        { "action": "delete", "condition": "request.auth != null && request.auth.uid == resource.data.authorId" }
+      ]
+    },
+    {
+      "name": "chats",
+      "document": {
+        "fields": [
+          { "name": "participants", "type": "array", "description": "Array of user IDs in the chat." },
+          { "name": "lastMessage", "type": "string", "description": "The last message text." },
+          { "name": "updatedAt", "type": "timestamp", "description": "When the chat was last updated." }
+        ]
+      },
+      "rules": [
+        { "action": "read", "condition": "request.auth != null && request.auth.uid in resource.data.participants" },
+        { "action": "create", "condition": "request.auth != null && request.auth.uid in request.resource.data.participants" },
+        { "action": "update", "condition": "request.auth != null && request.auth.uid in resource.data.participants" },
+        { "action": "delete", "condition": "request.auth != null && request.auth.uid in resource.data.participants" }
+      ],
+      "subcollections": [
+        {
+          "name": "messages",
+          "document": {
+            "fields": [
+              { "name": "senderId", "type": "string", "description": "The ID of the user who sent the message." },
+              { "name": "text", "type": "string", "description": "The message text content." },
+              { "name": "createdAt", "type": "timestamp", "description": "When the message was sent." }
+            ]
+          },
+          "rules": [
+            { "action": "read", "condition": "request.auth != null && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants" },
+            { "action": "create", "condition": "request.auth != null && request.auth.uid == request.resource.data.senderId && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants" },
+            { "action": "update", "condition": "request.auth != null && request.auth.uid == resource.data.senderId" },
+            { "action": "delete", "condition": "request.auth != null && request.auth.uid == resource.data.senderId" }
+          ]
+        }
+      ]
+    }
+  ]
+}

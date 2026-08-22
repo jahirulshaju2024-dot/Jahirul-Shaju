@@ -1,0 +1,6 @@
+{
+  "name": "Twoya Social & Messenger",
+  "description": "Next-generation social communication app with real-time chat, calls, feed, reels, AI assistant, and communities powered by Firebase.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
